@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="faceid-api-base" content="">
+    <title>Face ID Checkin</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <div class="page-shell scan-shell">
+        <header class="scan-topbar panel">
+            <div class="scan-topbar-copy scan-brand">
+                <img class="scan-brand-logo" src="/uploads/logo/logo-fix.png" alt="Logo Benh vien Da khoa Binh Thuan">
+                <div class="scan-brand-text">
+                    <h1 class="headline scan-brand-title">HỘI NGHỊ SỐ</h1>
+                    <p class="scan-brand-subtitle">BỆNH VIỆN ĐA KHOA BÌNH THUẬN</p>
+                </div>
+            </div>
+            <div class="scan-topbar-actions" hidden>
+                <button id="refreshDataBtn" class="btn btn-secondary" type="button">Lam moi danh sach</button>
+                <a class="btn btn-secondary" href="/admin/login">Mo trang quan tri</a>
+            </div>
+        </header>
+
+        <section class="scan-layout">
+            <aside class="event-sidebar panel">
+                <section class="event-sidebar-section">
+                    <div class="toolbar event-list-toolbar">
+                        <div>
+                            <h2 class="headline" style="font-size: 1.4rem;">Danh sach su kien</h2>
+                            <p class="muted">Sap theo ngay bat dau. Chon su kien de xem thong tin, tai lieu va mo khu vuc diem danh.</p>
+                        </div>
+                        <div class="event-filter-row">
+                            <select id="eventMonthFilter" class="select-field"></select>
+                            <select id="eventPageSize" class="select-field">
+                                <option value="5" selected>5 / trang</option>
+                                <option value="15">15 / trang</option>
+                                <option value="30">30 / trang</option>
+                                <option value="50">50 / trang</option>
+                                <option value="100">100 / trang</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="toolbar event-list-subhead">
+                        <div class="tag" id="eventListSummary">0 su kien</div>
+                    </div>
+                    <div id="eventList" class="event-pick-list"></div>
+                    <div id="eventPagination" class="list-pager"></div>
+                </section>
+            </aside>
+
+            <section class="event-workspace panel">
+                <div id="eventWorkspaceEmpty" class="workspace-empty">
+                    <div class="workspace-empty-copy">
+                        <span class="eyebrow">Phong checkin chua mo</span>
+                        <h2 class="headline">Chon 1 su kien o cot ben trai de mo khu vuc checkin.</h2>
+                        <p class="muted">
+                            Sau khi vao duoc su kien, cot ben phai se hien thong tin hoi nghi, tai lieu, trang thai tham gia
+                            va tab <strong>Diem danh</strong> de mo camera hoac diem danh thu cong.
+                        </p>
+                        <div class="workspace-empty-tags">
+                            <span class="tag" data-tone="info">Thong tin su kien</span>
+                            <span class="tag" data-tone="success">Checkin theo Face ID</span>
+                            <span class="tag" data-tone="warning">Ho tro diem danh thu cong</span>
+                        </div>
+                    </div>
+                    <div class="workspace-empty-steps">
+                        <article class="workspace-step-card">
+                            <span class="workspace-step-index">01</span>
+                            <strong>Chon su kien</strong>
+                            <p>Loc theo thang bat dau neu can, sau do chon su kien can vao tu danh sach ben trai.</p>
+                        </article>
+                        <article class="workspace-step-card">
+                            <span class="workspace-step-index">02</span>
+                            <strong>Xac thuc truy cap</strong>
+                            <p>Neu la su kien noi bo hoac dang khoa theo thoi gian, he thong se yeu cau nhap pass truoc khi vao.</p>
+                        </article>
+                        <article class="workspace-step-card">
+                            <span class="workspace-step-index">03</span>
+                            <strong>Bat dau diem danh</strong>
+                            <p>Mo camera de quet mat, hoac chuyen sang chon tay khi can du phong cho luot checkin.</p>
+                        </article>
+                    </div>
+                </div>
+
+                <div id="eventWorkspace" hidden>
+                    <div id="selectedEventBanner" class="selected-event-banner"></div>
+
+                    <nav class="event-tab-nav" aria-label="Tabs su kien">
+                        <button id="eventTabInfoBtn" class="event-tab-btn is-active" type="button" data-event-tab="info">Thong tin</button>
+                        <button id="eventTabCheckinBtn" class="event-tab-btn" type="button" data-event-tab="checkin">Diem danh</button>
+                        <button id="eventTabFeedBtn" class="event-tab-btn" type="button" data-event-tab="feed">Luot gan day</button>
+                    </nav>
+
+                    <section id="eventTabInfo" class="event-tab-panel">
+                        <div id="eventDetail" class="event-detail"></div>
+                    </section>
+
+                    <section id="eventTabCheckin" class="event-tab-panel" hidden>
+                        <div class="checkin-shell">
+                            <div class="checkin-intro">
+                                <div class="tag" id="scanStatusTag">San sang</div>
+                                <h2 class="headline camera-title">Khu vuc diem danh cua su kien dang mo.</h2>
+                                <p class="camera-caption">
+                                    Mo camera de quet khuon mat. Neu he thong chua nhan ra dung nguoi, co the chuyen sang diem danh thu cong bang ho ten, khoa va don vi.
+                                </p>
+                            </div>
+
+                            <div class="camera-stage">
+                                <video id="video" autoplay playsinline muted></video>
+                                <canvas id="canvas"></canvas>
+                                <div class="camera-overlay">
+                                    <div class="status-chip">
+                                        <div id="statusDot" class="status-dot"></div>
+                                        <div class="status-copy">
+                                            <strong id="statusText">San sang cho luot quet moi</strong>
+                                            <span id="statusHint">Nhan "Bat dau quet" de mo camera</span>
+                                        </div>
+                                    </div>
+                                    <div class="tag">Face descriptor</div>
+                                </div>
+                            </div>
+
+                            <div class="camera-actions">
+                                <button id="scanBtn" class="btn btn-primary" type="button">Bat dau quet</button>
+                                <button id="stopBtn" class="btn btn-secondary" type="button">Dung camera</button>
+                            </div>
+
+                            <div class="checkin-support-grid">
+                                <div class="checkin-main-column">
+                                    <div id="resultContainer" class="result-shell"></div>
+
+                                    <section id="feedbackSection" class="feedback-box" hidden>
+                                        <div class="toolbar">
+                                            <div>
+                                                <h3 class="headline" style="font-size: 1.2rem;">Gop y hoi nghi</h3>
+                                                <p class="muted">Sau khi checkin thanh cong, co the gui gop y ngay tai day.</p>
+                                            </div>
+                                        </div>
+                                        <textarea id="feedbackText" class="field textarea-field" placeholder="Nhap gop y hoac de xuat"></textarea>
+                                        <div class="form-actions feedback-actions">
+                                            <button id="submitFeedbackBtn" class="btn btn-primary" type="button">Gui gop y</button>
+                                        </div>
+                                    </section>
+                                </div>
+
+                                <aside class="manual-checkin-card">
+                                    <div class="toolbar">
+                                        <div>
+                                            <h3 class="headline" style="font-size: 1.15rem;">Diem danh thu cong</h3>
+                                            <p class="muted">Phuong an du phong khi camera chua xac dinh dung nguoi.</p>
+                                        </div>
+                                        <button id="toggleManualCheckinBtn" class="btn btn-secondary" type="button">Mo form chon tay</button>
+                                    </div>
+
+                                    <div id="manualCheckinNotice" class="manual-notice" hidden></div>
+
+                                    <div id="manualCheckinPanel" class="manual-checkin-panel" hidden>
+                                        <div class="manual-form-grid">
+                                            <label class="manual-field">
+                                                <span>Ho va ten</span>
+                                                <select id="manualMemberId" class="select-field"></select>
+                                            </label>
+                                            <label class="manual-field">
+                                                <span>Khoa</span>
+                                                <select id="manualFacultyId" class="select-field"></select>
+                                            </label>
+                                            <label class="manual-field">
+                                                <span>Don vi</span>
+                                                <select id="manualDepartmentId" class="select-field"></select>
+                                            </label>
+                                        </div>
+                                        <div class="form-actions feedback-actions">
+                                            <button id="submitManualCheckinBtn" class="btn btn-primary" type="button">Diem danh thu cong</button>
+                                        </div>
+                                    </div>
+                                </aside>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="eventTabFeed" class="event-tab-panel" hidden>
+                        <div class="feed-panel">
+                            <div class="toolbar">
+                                <div>
+                                    <h3 class="headline" style="font-size: 1.2rem;">Luot checkin gan day</h3>
+                                    <p class="muted">Danh sach 12 luot moi nhat cua su kien nay.</p>
+                                </div>
+                                <div class="tag" id="feedSummary">0 ban ghi</div>
+                            </div>
+                            <div id="attendanceFeed" class="attendance-feed"></div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </section>
+    </div>
+
+    <div id="toastStack" class="toast-stack"></div>
+
+    <div id="eventPasswordModal" class="dialog-backdrop" hidden>
+        <div class="dialog-card panel">
+            <div class="dialog-head">
+                <div>
+                    <span class="eyebrow">Su kien noi bo</span>
+                    <h3 id="eventPasswordTitle" class="headline">Nhap mat khau su kien</h3>
+                </div>
+                <button id="closeEventPasswordModalBtn" class="dialog-close" type="button" aria-label="Dong popup">&times;</button>
+            </div>
+            <p id="eventPasswordPrompt" class="muted mb-0">Su kien nay yeu cau mat khau de tiep tuc.</p>
+            <div class="field-with-toggle">
+                <input id="eventPasswordInput" class="field" type="password" placeholder="Nhap pass su kien">
+                <button class="toggle-pass-btn" type="button" data-password-toggle="eventPasswordInput" aria-label="Hien hoac an mat khau su kien">Hien</button>
+            </div>
+            <div class="dialog-actions">
+                <button id="cancelEventPasswordBtn" class="btn btn-secondary" type="button">Huy</button>
+                <button id="confirmEventPasswordBtn" class="btn btn-primary" type="button">Vao su kien</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="vendor/face-api.min.js"></script>
+    <script src="api.js"></script>
+    <script src="face-ai.js"></script>
+    <script src="scan-app.js"></script>
+</body>
+</html>

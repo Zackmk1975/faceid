@@ -1,0 +1,27 @@
+{
+  "name": "face-recognition-system",
+  "version": "1.0.0",
+  "description": "Face recognition with SQL Server storage",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^4.22.1",
+    "fs-extra": "^11.3.4",
+    "jimp": "^1.6.0",
+    "msnodesqlv8": "^5.1.5",
+    "mssql": "^12.2.1",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
